@@ -1,15 +1,28 @@
 NODE_MAJOR=24
 
-_node_current=$(node --version 2>/dev/null | sed -E 's/^v([0-9]+)\..*/\1/' || echo 0)
+# Judge the managed install in ~/.local/node first, so a shell whose PATH is
+# missing node or npm does not trigger a fresh download and relink.
+_node_bin="node"
+_npm_ok=1
+if [ -x "${HOME}/.local/node/bin/node" ]; then
+  _node_bin="${HOME}/.local/node/bin/node"
+  [ -x "${HOME}/.local/node/bin/npm" ] || _npm_ok=0
+else
+  _which npm || _npm_ok=0
+fi
+
+_node_current=$("$_node_bin" --version 2>/dev/null | sed -E 's/^v([0-9]+)\..*/\1/' || echo 0)
 if [ -z "$_node_current" ]; then
   _node_current=0
 fi
 
 if echo "$OSTYPE" | grep -i darwin > /dev/null; then
-  if [ "$_node_current" -lt "$NODE_MAJOR" ] \
-  || ! _which npm; then
+  if [ "$_node_current" -lt "$NODE_MAJOR" ] || [ "$_npm_ok" -eq 0 ]; then
+    mkdir -p "${HOME}/run"
+    echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') installing node ${NODE_MAJOR}: current=${_node_current} npm_ok=${_npm_ok} node_bin=${_node_bin} PATH=${PATH}" >> "${HOME}/run/nodejs-install.log"
     if _which brew; then
-      brew_install "node@${NODE_MAJOR}" node
+      # brew_install skips when any node is on PATH, which would leave an older major in place.
+      brew list "node@${NODE_MAJOR}" > /dev/null 2>&1 || brew install "node@${NODE_MAJOR}"
       NODE_PREFIX="$(brew --prefix "node@${NODE_MAJOR}" 2>/dev/null || true)"
       [ -d "${NODE_PREFIX}/bin" ] && export PATH="${NODE_PREFIX}/bin:${PATH}"
     else
