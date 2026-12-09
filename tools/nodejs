@@ -1,4 +1,4 @@
-NODE_MAJOR=20
+NODE_MAJOR=24
 
 _node_current=$(node --version 2>/dev/null | sed -E 's/^v([0-9]+)\..*/\1/' || echo 0)
 if [ -z "$_node_current" ]; then
@@ -9,8 +9,8 @@ if echo "$OSTYPE" | grep -i darwin > /dev/null; then
   if [ "$_node_current" -lt "$NODE_MAJOR" ] \
   || ! _which npm; then
     if _which brew; then
-      brew_install node@20 node
-      NODE_PREFIX="$(brew --prefix node@20 2>/dev/null || true)"
+      brew_install "node@${NODE_MAJOR}" node
+      NODE_PREFIX="$(brew --prefix "node@${NODE_MAJOR}" 2>/dev/null || true)"
       [ -d "${NODE_PREFIX}/bin" ] && export PATH="${NODE_PREFIX}/bin:${PATH}"
     else
       NODE_ARCH="x64"
